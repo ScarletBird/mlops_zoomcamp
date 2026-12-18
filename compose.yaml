@@ -1,0 +1,28 @@
+services:
+  dev:
+    build: .                      # usa o Containerfile
+    command: uv run jupyter lab --ip 0.0.0.0 --port 8888 --no-browser --allow-root
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    ports:
+      - "${BIND_IP:-127.0.0.1}:8888:8888"
+    volumes:
+      - .:/workspace:Z            # sua pasta aparece dentro do container
+      - venv:/opt/venv            # pacotes instalados persistem
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+    environment:
+      MLFLOW_SERVER_ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost:*,127.0.0.1:*,mlflow:*}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:5000:5000"
+    volumes:
+      - mlflow-data:/mlflow
+
+volumes:
+  venv:
+  mlflow-data:
